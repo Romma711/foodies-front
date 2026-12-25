@@ -1,0 +1,14 @@
+# Sirve el build de Angular y pasa /api al back. Atiende localhost y dashboard.localhost.
+:80 {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy app:8080
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

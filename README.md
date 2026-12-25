@@ -31,7 +31,40 @@ El back-end es una API REST en Spring Boot: [Romma711/foodies](https://github.co
 | Tests | Vitest 5 + jsdom, TestBed, `HttpTestingController`, axe-core |
 | Calidad | Prettier y GitHub Actions (formato, tests y build en cada push y PR) |
 
-## Cómo correrlo
+## Levantarlo con Docker
+
+Solo necesitás Git y Docker con Compose. El back-end se descarga y compila solo desde su repo: no hace falta clonarlo.
+
+```bash
+git clone https://github.com/Romma711/foodies-front.git
+cd foodies-front
+```
+
+**1. Levantar la app.** Arranca MySQL, la API y el front. La primera vez tarda unos minutos, porque compila todo:
+
+```bash
+docker compose up -d --build --wait
+```
+
+**2. Cargar los datos de la demo.** Se puede repetir para volver al estado inicial. Los avisos `403` de las reseñas son normales: se cargan en el paso siguiente del mismo comando.
+
+```bash
+docker compose run --rm seed
+```
+
+**3. Entrar con una de las cuentas de demo:**
+
+| Portal | Dirección | Email | Clave |
+|---|---|---|---|
+| Cliente | http://localhost:4200 | `lucia.fernandez@demo.foodies.com` | `demo1234` |
+| Restaurante | http://dashboard.localhost:4200/restaurante/login | `labrasadeguemes@demo.foodies.com` | `demo1234` |
+| Administrador | http://dashboard.localhost:4200/admin/login | `admin@foodies.com` | `admin123` |
+
+Para apagarla sin perder los datos usá `docker compose down`; con `docker compose down -v` también se borran.
+
+Es un entorno local: solo se puede abrir desde tu máquina, usa claves fijas y no envía emails. No lo publiques en internet.
+
+## Cómo correrlo sin Docker
 
 Necesitás **Node 24** y el back-end corriendo en `http://localhost:8080`.
 

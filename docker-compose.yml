@@ -1,0 +1,102 @@
+# Foodies completo en tu máquina: front, API y base de datos.
+#
+#   docker compose up -d --build --wait   levanta todo en http://localhost:4200
+#   docker compose run --rm seed          carga los datos de la demo
+#
+# El back se descarga y compila desde GitHub: no hace falta clonarlo.
+# Es un entorno local de demostración, con claves de base fijas: no lo publiques en internet.
+name: foodies-demo
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+      MYSQL_DATABASE: foodies
+      MYSQL_USER: foodies_app
+      MYSQL_PASSWORD: foodies_local
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      # Por TCP: durante la inicialización MySQL solo escucha en el socket.
+      test: ['CMD-SHELL', 'mysql -h 127.0.0.1 -u foodies_app -pfoodies_local -e "SELECT 1" foodies']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  app:
+    build:
+      context: https://github.com/Romma711/foodies.git#master
+      dockerfile_inline: |
+        FROM maven:3.9-eclipse-temurin-21 AS build
+        WORKDIR /build
+        COPY pom.xml .
+        RUN mvn -B -q dependency:go-offline
+        COPY src ./src
+        RUN mvn -B -q package -DskipTests && cp target/*.jar app.jar
+
+        FROM eclipse-temurin:21-jre
+        WORKDIR /app
+        RUN useradd --system foodies && mkdir uploads && chown foodies uploads
+        COPY --from=build /build/app.jar .
+        USER foodies
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: foodies
+      DB_USER: foodies_app
+      DB_PASS: foodies_local
+      # Sin servidor de correo: los emails no salen y la app sigue funcionando.
+      MAIL_HOST: 127.0.0.1
+    # La clave JWT se genera en cada arranque, así no queda ninguna en el repo.
+    # Al reiniciar la API hay que volver a iniciar sesión.
+    entrypoint:
+      - bash
+      - -c
+      - export JWT_SECRET="$$(head -c 48 /dev/urandom | base64 -w0)"; exec java -jar app.jar
+    volumes:
+      - uploads:/app/uploads
+    healthcheck:
+      test: ['CMD', 'bash', '-c', '</dev/tcp/127.0.0.1/8080']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 60s
+
+  web:
+    build: .
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:4200:80'
+
+  # Datos de la demo: se corre a mano y se puede repetir.
+  seed:
+    profiles: [seed]
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM node:24-slim AS node
+        FROM mysql:8.4
+        COPY --from=node /usr/local/bin/node /usr/local/bin/node
+        ADD https://github.com/Romma711/foodies.git#master:docs/db /seed
+    depends_on:
+      app:
+        condition: service_healthy
+    entrypoint:
+      - bash
+      - -ec
+      - |
+        node /seed/seed-demo.mjs http://app:8080
+        MYSQL_PWD=foodies_local mysql -h db -u foodies_app foodies < /seed/seed-demo-resenas.sql
+        echo "Listo: http://localhost:4200"
+
+volumes:
+  db-data:
+  uploads:

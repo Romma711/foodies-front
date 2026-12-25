@@ -1,0 +1,14 @@
+.git
+.github
+.angular
+.claude
+.vscode
+node_modules
+dist
+coverage
+docs
+*.md
+.mcp.json
+.env
+.env.*
+docker-compose.yml
