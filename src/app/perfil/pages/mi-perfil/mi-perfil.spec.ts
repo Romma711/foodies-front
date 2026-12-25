@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { violacionesAxe } from '../../../shared/testing/axe';
-import { CLIENTE_TOKEN, perfilCliente } from '../../services/cliente-perfil.service.spec';
+import { CLIENTE_TOKEN, perfilCliente } from '../../testing/cliente.testing';
 import { MiPerfil } from './mi-perfil';
 
 describe('MiPerfil', () => {

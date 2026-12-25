@@ -2,27 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AUTH_ROLE } from '../../core/auth/auth-context';
-import { fakeJwt, futureExp } from '../../core/auth/testing';
-import { ClientePerfil, ClientePerfilService } from './cliente-perfil.service';
-
-export function perfilCliente(overrides: Partial<ClientePerfil> = {}): ClientePerfil {
-  return {
-    id: 3,
-    email: 'ana@foodies.com',
-    telefono: '2235550000',
-    rol: 'ROLE_CLIENTE',
-    nombre: 'Ana',
-    apellido: 'Gómez',
-    ...overrides,
-  };
-}
-
-export const CLIENTE_TOKEN = fakeJwt({
-  sub: 'ana@foodies.com',
-  usuarioId: 3,
-  roles: ['ROLE_CLIENTE'],
-  exp: futureExp(),
-});
+import { CLIENTE_TOKEN, perfilCliente } from '../testing/cliente.testing';
+import { ClientePerfilService } from './cliente-perfil.service';
 
 describe('ClientePerfilService', () => {
   let service: ClientePerfilService;
